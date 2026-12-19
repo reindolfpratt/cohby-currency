@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#eaf1ff">
-<meta name="description" content="Cohby Currency — a soft, simple converter showing one amount in three currencies at once.">
+<meta name="description" content="Cohby Currency — a soft, simple converter for four currencies at once. Edit any currency in place.">
 <title>Cohby Currency</title>
 <style>
 :root{
@@ -13,18 +13,20 @@
   --bg1:#e9f1ff; --bg2:#f3f2f8; --bg3:#f8f7fb;
   --surface:#ffffff; --surface-2:#f4f6fa; --surface-3:#e8ecf4;
   --text:#151b2b; --muted:#8590a4; --line:rgba(21,27,43,.055);
-  --accent:#2f6fed; --accent-soft:#e9f1ff; --accent-line:rgba(47,111,237,.28);
+  --accent:#2f6fed; --accent-soft:#e9f1ff; --accent-line:rgba(47,111,237,.32);
   --glass:rgba(255,255,255,.58); --overlay:rgba(24,32,50,.34);
   --shadow:0 18px 50px rgba(43,58,100,.10); --sheet-shadow:0 -18px 50px rgba(28,40,70,.16);
+  --active-shadow:0 6px 20px rgba(47,111,237,.09);
 }
 @media (prefers-color-scheme:dark){
   :root{
     --bg1:#131b2d; --bg2:#171e2c; --bg3:#1a2030;
     --surface:#1e2635; --surface-2:#252e40; --surface-3:#313c51;
     --text:#edf1f8; --muted:#98a4b9; --line:rgba(255,255,255,.07);
-    --accent:#7ba4ff; --accent-soft:#263a61; --accent-line:rgba(123,164,255,.35);
+    --accent:#7ba4ff; --accent-soft:#263a61; --accent-line:rgba(123,164,255,.38);
     --glass:rgba(30,38,53,.68); --overlay:rgba(4,7,14,.62);
     --shadow:0 18px 50px rgba(0,0,0,.38); --sheet-shadow:0 -18px 50px rgba(0,0,0,.45);
+    --active-shadow:0 6px 20px rgba(0,0,0,.28);
   }
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -45,38 +47,32 @@ h1{font-size:17px;margin:0;letter-spacing:-.3px;font-weight:650}
 .status{display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:600;padding:7px 12px;border-radius:999px;background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);color:var(--muted);margin-bottom:13px;max-width:100%}
 .dot{width:6px;height:6px;border-radius:50%;background:#34c759;box-shadow:0 0 0 3px rgba(52,199,89,.16);flex-shrink:0}
 .status.offline .dot{background:#f0a737;box-shadow:0 0 0 3px rgba(240,167,55,.16)}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:28px;padding:20px 16px;box-shadow:var(--shadow)}
-.row-head{display:flex;justify-content:space-between;align-items:center;margin:0 5px 10px}
-.row-head label,.results-head .title{font-size:12px;font-weight:650;color:var(--muted);letter-spacing:.1px}
-.hint{font-size:11px;color:var(--muted)}
-.send-row{display:flex;align-items:center;gap:10px;background:var(--surface-2);border:1px solid var(--line);border-radius:22px;padding:15px 13px}
-.amt{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--text);font-family:var(--mono);font-size:29px;font-weight:600;letter-spacing:-1px;width:100%;font-variant-numeric:tabular-nums;padding:0;text-align:right}
-.amt::placeholder{color:var(--muted);opacity:.5}
-.cur-pill{display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:9px 11px;color:var(--text);font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;flex-shrink:0;box-shadow:0 2px 8px rgba(25,40,80,.05);transition:transform .12s,border-color .12s,background .12s}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:28px;padding:18px 16px;box-shadow:var(--shadow)}
+.card-head{display:flex;align-items:center;justify-content:space-between;margin:0 5px 12px}
+.card-head .title{font-size:12px;font-weight:650;color:var(--muted);letter-spacing:.1px}
+.badge{background:var(--surface-3);color:var(--muted);border-radius:999px;padding:4px 10px;font-size:10px;font-weight:650}
+.crow{display:flex;align-items:center;gap:10px;background:var(--surface-2);border:1.5px solid var(--line);border-radius:20px;padding:13px 13px;margin-bottom:10px;transition:background .15s,border-color .15s,box-shadow .15s,outline-color .15s;outline:2px dashed transparent;outline-offset:2px}
+.crow:last-child{margin-bottom:0}
+@media (hover:hover){.crow:not(.active):hover{border-color:var(--accent-line)}}
+.crow.active{background:var(--surface);border-color:var(--accent-line);box-shadow:var(--active-shadow)}
+.crow.drop-active{outline-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 4px rgba(47,111,237,.08)}
+.crow.flash{animation:flashswap .55s ease}
+@keyframes flashswap{0%{background:var(--accent-soft);outline-color:var(--accent)}100%{outline-color:transparent}}
+.cur-pill{display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:9px 11px;color:var(--text);font-size:14px;font-weight:700;cursor:grab;white-space:nowrap;flex-shrink:0;box-shadow:0 2px 8px rgba(25,40,80,.05);transition:transform .12s,border-color .12s,background .12s;touch-action:none;user-select:none;-webkit-user-select:none}
 .cur-pill:active{transform:scale(.96)}
 .cur-pill.active{border-color:var(--accent-line);background:var(--accent-soft);color:var(--accent)}
 .cur-pill .flag{font-size:18px;line-height:1}
 .cur-pill .code{font-family:var(--mono);letter-spacing:.2px}
 .cur-pill .chev{font-size:9px;color:var(--muted);margin-left:1px}
-.cur-pill{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
 .cur-pill.is-dragging{opacity:.32}
 body.dragging-active{cursor:grabbing}
 .drag-ghost{position:fixed;z-index:1000;pointer-events:none;transform:translate(-50%,-50%) scale(1.06);box-shadow:0 14px 30px rgba(30,50,95,.24);opacity:.97;margin:0}
 .drag-ghost.ghost-out{opacity:0;transform:translate(-50%,-50%) scale(.9);transition:opacity .16s,transform .16s}
-.send-row,.rrow{transition:background .15s,box-shadow .15s,outline-color .15s;outline:2px dashed transparent;outline-offset:2px}
-.send-row.drop-active,.rrow.drop-active{outline-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 4px rgba(47,111,237,.08)}
-.send-row.flash,.rrow.flash{animation:flashswap .55s ease}
-@keyframes flashswap{0%{background:var(--accent-soft);outline-color:var(--accent)}100%{background:var(--surface-2);outline-color:transparent}}
-.swap-wrap{height:12px;position:relative;z-index:2}
-.swap-btn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:46px;height:46px;border-radius:50%;background:var(--surface);border:1px solid var(--line);box-shadow:0 8px 20px rgba(30,45,85,.14);color:var(--accent);font-size:19px;font-weight:700;display:grid;place-items:center;cursor:pointer;transition:transform .15s;line-height:1}
-.swap-btn:active{transform:translate(-50%,-50%) scale(.88) rotate(180deg)}
-.results-head{display:flex;align-items:center;justify-content:space-between;margin:6px 5px 12px}
-.badge{background:var(--surface-3);color:var(--muted);border-radius:999px;padding:4px 10px;font-size:10px;font-weight:650}
-.rrow{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--surface-2);border:1px solid var(--line);border-radius:20px;padding:12px 13px;margin-bottom:9px}
-.rrow:last-child{margin-bottom:0}
-.rright{text-align:right;min-width:0}
-.ramt{font-family:var(--mono);font-size:21px;font-weight:600;letter-spacing:-.6px;color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap}
-.rrate{font-size:10px;color:var(--muted);margin-top:3px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rright{flex:1;min-width:0;text-align:right;cursor:text}
+.amt{display:block;width:100%;border:0;outline:0;background:transparent;color:var(--text);font-family:var(--mono);font-size:clamp(21px,6vw,26px);font-weight:600;letter-spacing:-.7px;font-variant-numeric:tabular-nums;padding:0;text-align:right;caret-color:var(--accent)}
+.crow.active .amt{font-weight:650}
+.amt::placeholder{color:var(--muted);opacity:.45}
+.rrate{font-size:10.5px;color:var(--muted);margin-top:3px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .quick{display:flex;gap:8px;margin-top:13px}
 .quick button{flex:1;padding:11px 0;border-radius:999px;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:var(--muted);font-family:var(--mono);font-size:12.5px;font-weight:600;cursor:pointer;transition:transform .1s,background .12s,color .12s}
 .quick button:active{transform:scale(.96);background:var(--accent-soft);color:var(--accent);border-color:var(--accent-line)}
@@ -121,29 +117,35 @@ footer a{color:var(--accent);text-decoration:none}
   <div class="status" id="status"><span class="dot"></span> Checking rates…</div>
 
   <main class="card">
-    <div class="row-head"><label for="fromAmount">You send</label><span class="hint" id="fromName"></span></div>
-    <div class="send-row" id="sendRow" data-drop="send">
-      <button class="cur-pill active" id="fromBtn" data-pick="from" aria-label="Choose currency you send">
-        <span class="flag" id="fromFlag">🇬🇧</span><span class="code" id="fromCode">GBP</span><span class="chev">▾</span>
-      </button>
-      <input id="fromAmount" class="amt" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="100" aria-label="Amount to send">
-    </div>
+    <div class="card-head"><span class="title">Tap any amount to edit</span><span class="badge">4 currencies</span></div>
 
-    <div class="swap-wrap"><button id="swapBtn" class="swap-btn" aria-label="Swap with first result" title="Swap with first result">⇅</button></div>
-
-    <div class="results-head"><span class="title">You receive</span><span class="badge">3 currencies</span></div>
-
-    <div class="rrow" id="rrow0" data-drop-row="0">
-      <button class="cur-pill" id="toBtn0" data-pick="0" aria-label="Choose first receive currency"><span class="flag" id="flag0">🇬🇭</span><span class="code" id="code0">GHS</span><span class="chev">▾</span></button>
-      <div class="rright"><div class="ramt" id="rAmt0">—</div><div class="rrate" id="rRate0"></div></div>
+    <div class="crow active" id="row0" data-drop-row="0">
+      <button class="cur-pill active" id="btn0" data-pick="0" aria-label="Choose currency 1"><span class="flag" id="flag0">🇬🇧</span><span class="code" id="code0">GBP</span><span class="chev">▾</span></button>
+      <div class="rright">
+        <input id="amt0" class="amt" data-row="0" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="100" placeholder="0" aria-label="Amount in British Pound">
+        <div class="rrate" id="rate0">British Pound</div>
+      </div>
     </div>
-    <div class="rrow" id="rrow1" data-drop-row="1">
-      <button class="cur-pill" id="toBtn1" data-pick="1" aria-label="Choose second receive currency"><span class="flag" id="flag1">🇨🇦</span><span class="code" id="code1">CAD</span><span class="chev">▾</span></button>
-      <div class="rright"><div class="ramt" id="rAmt1">—</div><div class="rrate" id="rRate1"></div></div>
+    <div class="crow" id="row1" data-drop-row="1">
+      <button class="cur-pill" id="btn1" data-pick="1" aria-label="Choose currency 2"><span class="flag" id="flag1">🇬🇭</span><span class="code" id="code1">GHS</span><span class="chev">▾</span></button>
+      <div class="rright">
+        <input id="amt1" class="amt" data-row="1" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="" placeholder="0" aria-label="Amount in Ghanaian Cedi">
+        <div class="rrate" id="rate1"></div>
+      </div>
     </div>
-    <div class="rrow" id="rrow2" data-drop-row="2">
-      <button class="cur-pill" id="toBtn2" data-pick="2" aria-label="Choose third receive currency"><span class="flag" id="flag2">🇺🇸</span><span class="code" id="code2">USD</span><span class="chev">▾</span></button>
-      <div class="rright"><div class="ramt" id="rAmt2">—</div><div class="rrate" id="rRate2"></div></div>
+    <div class="crow" id="row2" data-drop-row="2">
+      <button class="cur-pill" id="btn2" data-pick="2" aria-label="Choose currency 3"><span class="flag" id="flag2">🇨🇦</span><span class="code" id="code2">CAD</span><span class="chev">▾</span></button>
+      <div class="rright">
+        <input id="amt2" class="amt" data-row="2" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="" placeholder="0" aria-label="Amount in Canadian Dollar">
+        <div class="rrate" id="rate2"></div>
+      </div>
+    </div>
+    <div class="crow" id="row3" data-drop-row="3">
+      <button class="cur-pill" id="btn3" data-pick="3" aria-label="Choose currency 4"><span class="flag" id="flag3">🇺🇸</span><span class="code" id="code3">USD</span><span class="chev">▾</span></button>
+      <div class="rright">
+        <input id="amt3" class="amt" data-row="3" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="" placeholder="0" aria-label="Amount in US Dollar">
+        <div class="rrate" id="rate3"></div>
+      </div>
     </div>
   </main>
 
@@ -157,7 +159,7 @@ footer a{color:var(--accent);text-decoration:none}
   <footer>
     <div class="copy">© Cohby consulting services</div>
     Rates via <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">exchangerate-api.com</a> · works offline with saved rates
-    <div class="tiphint">Tip: drag a currency up onto “You send” to swap them</div>
+    <div class="tiphint">Tip: tap any amount to edit · drag currencies to reorder</div>
   </footer>
 </div>
 
@@ -175,11 +177,15 @@ const META = {"AED":["UAE Dirham","🇦🇪"],"AFN":["Afghan Afghani","🇦🇫"
 const FALLBACK = { date: "Fri, 20 Nov 2026 00:02:32 +0000", rates: {"USD":1,"AED":3.6725,"AFN":65.113428,"ALL":82.05925,"AMD":360.624942,"ANG":1.79,"AOA":929.635418,"ARS":1562.9893,"AUD":1.498714,"AWG":1.79,"AZN":1.699783,"BAM":1.781282,"BBD":2,"BDT":124.415609,"BGN":1.781282,"BHD":0.376,"BIF":3006.086095,"BMD":1,"BND":1.290845,"BOB":11.727068,"BRL":5.8932,"BSD":1,"BTN":93.371454,"BWP":14.468124,"BYN":2.993756,"BZD":2,"CAD":1.432537,"CDF":2312.357981,"CHF":0.843437,"CLF":0.025497,"CLP":1007.791135,"CNH":6.677589,"CNY":6.69198,"COP":3345.392865,"CRC":445.219542,"CUP":24,"CVE":100.424381,"CZK":22.253478,"DJF":177.721,"DKK":6.804025,"DOP":60.387529,"DZD":137.096702,"EGP":53.814593,"ERN":15,"ETB":161.810984,"EUR":0.910749,"FJD":2.289933,"FKP":0.762363,"FOK":6.801763,"GBP":0.762372,"GEL":2.592108,"GGP":0.762363,"GHS":11.783525,"GIP":0.762363,"GMD":74.769073,"GNF":8850.516095,"GTQ":7.639029,"GYD":209.037802,"HKD":7.844282,"HNL":26.861412,"HRK":6.862082,"HTG":131.017207,"HUF":338.090243,"IDR":18262.025806,"ILS":3.301838,"IMP":0.762363,"INR":93.372746,"IQD":1514.133432,"IRR":1811198.088482,"ISK":124.785153,"JEP":0.762363,"JMD":158.428817,"JOD":0.709,"JPY":159.74951,"KES":129.983881,"KGS":87.436617,"KHR":4066.645676,"KID":1.498069,"KMF":448.062002,"KRW":1330.972965,"KWD":0.311124,"KYD":0.833333,"KZT":449.86229,"LAK":22368.666506,"LBP":89500,"LKR":332.636029,"LRD":168.313141,"LSL":17.432159,"LYD":6.461135,"MAD":9.961938,"MDL":18.332883,"MGA":4576.637142,"MKD":55.881655,"MMK":2099.617586,"MNT":3605.489846,"MOP":8.079594,"MRU":40.546807,"MUR":47.0287,"MVR":15.434529,"MWK":1742.291451,"MXN":19.029289,"MYR":4.112684,"MZN":63.772528,"NAD":17.432159,"NGN":1352.930642,"NIO":36.774705,"NOK":9.734535,"NPR":149.394326,"NZD":1.820727,"OMR":0.384497,"PAB":1,"PEN":3.42988,"PGK":4.494255,"PHP":63.761773,"PKR":276.460596,"PLN":4.032103,"PYG":6264.559451,"QAR":3.64,"RON":4.867339,"RSD":107.099789,"RUB":82.021771,"RWF":1479.510633,"SAR":3.75,"SBD":8.027136,"SCR":14.155141,"SDG":511.551776,"SEK":10.182672,"SGD":1.290845,"SHP":0.762363,"SLE":22.929351,"SLL":22929.350553,"SOS":570.902347,"SRD":37.460728,"SSP":5808.743288,"STN":22.313493,"SYP":121.722251,"SZL":17.432159,"THB":33.94469,"TJS":9.207493,"TMT":3.498121,"TND":3.053816,"TOP":2.397731,"TRY":50.534266,"TTD":6.766899,"TVD":1.498069,"TWD":32.986624,"TZS":2656.845444,"UAH":45.098847,"UGX":4138.539471,"UYU":40.589378,"UZS":11967.454061,"VES":918.7662,"VND":25729.721904,"VUV":120.743185,"WST":2.785757,"XAF":597.416002,"XCD":2.7,"XCG":1.79,"XDR":0.743233,"XOF":597.416002,"XPF":108.682195,"YER":236.393166,"ZAR":17.409621,"ZMW":20.627436,"ZWG":26.5698,"ZWL":26.5698} };
 const API = "https://open.er-api.com/v6/latest/USD";
 const KEY = "cohby-currency-v2";
+const DEFAULTS = ["GBP", "GHS", "CAD", "USD"];
 const $ = id => document.getElementById(id);
-const fromAmt = $("fromAmount");
+const rows = [0, 1, 2, 3].map(i => $("row" + i));
+const btns = [0, 1, 2, 3].map(i => $("btn" + i));
+const amts = [0, 1, 2, 3].map(i => $("amt" + i));
+const rateEls = [0, 1, 2, 3].map(i => $("rate" + i));
 const backdrop = $("backdrop"), sheet = $("sheet"), search = $("search"), list = $("currencyList");
 let rates = {}, updated = "", live = false;
-let fromCode = "GBP", toCodes = ["GHS", "CAD", "USD"], pickerTarget = null;
+let codes = DEFAULTS.slice(), activeIndex = 0, activeRaw = "100", baseUsd = 0, pickerTarget = null;
 
 function nameOf(c){ return META[c] ? META[c][0] : c; }
 function flagOf(c){ return META[c] ? META[c][1] : "🏳️"; }
@@ -188,6 +194,14 @@ function fmt(v){
   const a = Math.abs(v);
   const d = a === 0 ? 2 : a < 0.01 ? 6 : a < 1 ? 5 : a < 100 ? 4 : 2;
   return v.toLocaleString("en-US", { maximumFractionDigits: d });
+}
+function formatRaw(raw){
+  if(raw === "") return "";
+  const n = parseFloat(raw);
+  if(!isFinite(n)) return "";
+  const parts = raw.split(".");
+  const intFormatted = Number(parts[0] || "0").toLocaleString("en-US");
+  return parts.length > 1 ? intFormatted + "." + parts[1] : intFormatted;
 }
 function rateFmt(v){
   const a = Math.abs(v), d = a >= 100 ? 2 : a >= 1 ? 4 : 6;
@@ -203,38 +217,54 @@ function setStatus(){
   s.innerHTML = '<span class="dot"></span> ' + (live ? "Live rates · updated " + updated : "Offline · saved rates from " + updated);
 }
 function syncLabels(){
-  $("fromFlag").textContent = flagOf(fromCode);
-  $("fromCode").textContent = fromCode;
-  $("fromName").textContent = nameOf(fromCode);
-  $("fromBtn").setAttribute("aria-label", "Choose currency you send, currently " + nameOf(fromCode));
-  toCodes.forEach((c, i) => {
+  codes.forEach((c, i) => {
+    const isAct = i === activeIndex;
     $("flag" + i).textContent = flagOf(c);
     $("code" + i).textContent = c;
-    $("toBtn" + i).setAttribute("aria-label", "Choose receive currency, currently " + nameOf(c));
+    btns[i].classList.toggle("active", isAct);
+    rows[i].classList.toggle("active", isAct);
+    btns[i].setAttribute("aria-label", "Choose currency " + (i + 1) + ", currently " + nameOf(c));
+    amts[i].setAttribute("aria-label", "Amount in " + nameOf(c));
+  });
+}
+function syncRateLines(){
+  const src = codes[activeIndex];
+  if(!rates[src]) return;
+  codes.forEach((c, i) => {
+    if(i === activeIndex){
+      rateEls[i].textContent = nameOf(c);
+    }else if(rates[c]){
+      rateEls[i].textContent = "1 " + src + " = " + rateFmt(rates[c] / rates[src]) + " " + c;
+    }
   });
 }
 function validCodes(){
-  const codes = Object.keys(rates).sort();
-  const used = new Set([fromCode]);
-  toCodes = toCodes.map(c => {
-    if(used.has(c)){
-      const alt = codes.find(x => !used.has(x));
-      if(alt){ used.add(alt); c = alt; }
+  const all = Object.keys(rates).sort();
+  const used = new Set();
+  codes = codes.map(c => {
+    if(!rates[c] || used.has(c)){
+      const alt = all.find(x => !used.has(x));
+      if(alt) c = alt;
     }
     used.add(c);
     return c;
   });
 }
-function computeAll(){
-  const amt = parseFloat(fromAmt.value.replace(/,/g, "")) || 0;
-  if(!rates[fromCode]) return;
-  toCodes.forEach((t, i) => {
-    if(!rates[t]) return;
-    const r = rates[t] / rates[fromCode];
-    $("rAmt" + i).textContent = fmt((amt / rates[fromCode]) * rates[t]);
-    $("rRate" + i).textContent = "1 " + fromCode + " = " + rateFmt(r) + " " + t;
+function computeAll(preserveActiveInput){
+  const src = codes[activeIndex];
+  if(!rates[src]) return;
+  const amt = parseFloat(activeRaw) || 0;
+  baseUsd = amt / rates[src];
+  codes.forEach((c, i) => {
+    if(i === activeIndex){
+      if(!preserveActiveInput){
+        amts[i].value = document.activeElement === amts[i] ? activeRaw : formatRaw(activeRaw);
+      }
+    }else if(rates[c]){
+      amts[i].value = fmt(baseUsd * rates[c]);
+    }
   });
-  $("fromName").textContent = nameOf(fromCode);
+  syncRateLines();
 }
 function clean(el){
   let v = el.value.replace(/[^\d.]/g, "");
@@ -244,7 +274,7 @@ function clean(el){
   el.value = v;
 }
 function savePrefs(){
-  try{ localStorage.setItem(KEY + "-prefs", JSON.stringify({ from:fromCode, to:toCodes, amt:fromAmt.value })); }catch(e){}
+  try{ localStorage.setItem(KEY + "-prefs", JSON.stringify({ codes:codes, active:activeIndex, amt:activeRaw })); }catch(e){}
 }
 function loadPrefs(){ try{ return JSON.parse(localStorage.getItem(KEY + "-prefs")) || {}; }catch(e){ return {}; } }
 function loadCache(){
@@ -270,25 +300,20 @@ async function fetchRates(){
     validCodes(); syncLabels(); setStatus(); computeAll();
   }
 }
-function setFromCode(v){
-  const j = toCodes.indexOf(v);
-  if(j !== -1) toCodes[j] = fromCode;
-  fromCode = v;
-  validCodes(); syncLabels(); computeAll(); savePrefs();
-}
-function setToCode(i, v){
-  if(v === fromCode){ fromCode = toCodes[i]; }
-  else{
-    const j = toCodes.findIndex((x, k) => k !== i && x === v);
-    if(j !== -1) toCodes[j] = toCodes[i];
+function setCode(i, v){
+  if(codes[i] === v) return;
+  const j = codes.indexOf(v);
+  if(j !== -1){
+    codes[j] = codes[i];
+    if(i !== activeIndex && j === activeIndex) activeIndex = i;
   }
-  toCodes[i] = v;
+  codes[i] = v;
   validCodes(); syncLabels(); computeAll(); savePrefs();
 }
 
 function openPicker(target){
-  pickerTarget = target;
-  $("sheetTitle").textContent = target === "from" ? "Currency you send" : "Choose receive currency";
+  pickerTarget = Number(target);
+  $("sheetTitle").textContent = "Select currency";
   search.value = "";
   renderList("");
   backdrop.classList.add("show"); sheet.classList.add("show");
@@ -300,7 +325,7 @@ function closePicker(){
 }
 function renderList(q){
   const query = q.trim().toLowerCase();
-  const codes = Object.keys(rates).filter(c =>
+  const filtered = Object.keys(rates).filter(c =>
     !query || c.toLowerCase().includes(query) || nameOf(c).toLowerCase().includes(query));
   if(query){
     const score = c => {
@@ -311,21 +336,72 @@ function renderList(q){
       if(n.startsWith(query)) return 3;
       return 4;
     };
-    codes.sort((a, b) => score(a) - score(b) || (a < b ? -1 : 1));
+    filtered.sort((a, b) => score(a) - score(b) || (a < b ? -1 : 1));
   }
-  if(!codes.length){ list.innerHTML = '<div class="empty">No currencies found</div>'; return; }
-  const current = pickerTarget === "from" ? fromCode : toCodes[pickerTarget];
-  list.innerHTML = codes.map(c => {
+  if(!filtered.length){ list.innerHTML = '<div class="empty">No currencies found</div>'; return; }
+  const current = codes[pickerTarget];
+  list.innerHTML = filtered.map(c => {
     const selected = c === current;
-    const used = pickerTarget === "from"
-      ? toCodes.includes(c)
-      : (c === fromCode || toCodes.some((x, i) => i !== pickerTarget && x === c));
+    const used = !selected && codes.includes(c);
     const tail = selected ? '<span class="check">✓</span>' : used ? '<span class="tag">in use</span>' : '';
     return '<button type="button" class="item' + (selected ? " sel" : "") + '" data-code="' + c + '">' +
       '<span class="flag">' + flagOf(c) + '</span><span class="code">' + c + '</span>' +
       '<span class="name">' + nameOf(c) + '</span>' + tail + '</button>';
   }).join("");
 }
+
+let selectOnMouseUp = -1;
+function activateRow(i, selectAll){
+  const changed = i !== activeIndex;
+  const prev = activeIndex;
+  activeIndex = i;
+  syncLabels();
+  if(changed){
+    if(rates[codes[prev]]) amts[prev].value = fmt(baseUsd * rates[codes[prev]]);
+    const stripped = amts[i].value.replace(/,/g, "");
+    activeRaw = stripped;
+    amts[i].value = stripped;
+    syncRateLines();
+    savePrefs();
+  }else{
+    amts[i].value = activeRaw;
+  }
+  if(selectAll){
+    selectOnMouseUp = i;
+    try{ amts[i].setSelectionRange(0, amts[i].value.length); }catch(err){}
+  }
+}
+
+amts.forEach((input, i) => {
+  input.addEventListener("focus", () => activateRow(i, i !== activeIndex));
+  input.addEventListener("mouseup", e => {
+    if(selectOnMouseUp === i){
+      e.preventDefault();
+      selectOnMouseUp = -1;
+    }
+  });
+  input.addEventListener("input", () => {
+    if(i !== activeIndex){
+      activeIndex = i;
+      syncLabels();
+    }
+    clean(input);
+    activeRaw = input.value;
+    computeAll(true);
+    savePrefs();
+  });
+  input.addEventListener("blur", () => {
+    if(selectOnMouseUp === i) selectOnMouseUp = -1;
+    if(i === activeIndex) input.value = formatRaw(activeRaw);
+  });
+  input.addEventListener("keydown", e => {
+    if(e.key === "Enter") input.blur();
+  });
+  input.closest(".rright").addEventListener("click", e => {
+    if(e.target !== input) input.focus();
+  });
+});
+
 let drag = null, suppressClick = false;
 const DRAG_THRESHOLD = 8;
 function clearDropHighlights(){
@@ -337,16 +413,21 @@ function flashSwap(el){
   el.classList.add("flash");
   setTimeout(() => el.classList.remove("flash"), 600);
 }
-function swapWithSend(i){
-  setFromCode(toCodes[i]);
-  flashSwap($("sendRow"));
-  const row = $("rrow" + i);
-  if(row) flashSwap(row);
+function swapRows(a, b){
+  if(a === b || a < 0 || b < 0 || a >= codes.length || b >= codes.length) return;
+  const tmp = codes[a];
+  codes[a] = codes[b];
+  codes[b] = tmp;
+  if(activeIndex === a) activeIndex = b;
+  else if(activeIndex === b) activeIndex = a;
+  syncLabels(); computeAll(); savePrefs();
+  flashSwap(rows[a]);
+  flashSwap(rows[b]);
 }
 function onDragStart(e){
   if(e.pointerType === "mouse" && e.button !== 0) return;
   const pill = e.currentTarget;
-  drag = { pill:pill, source:pill.dataset.pick, startX:e.clientX, startY:e.clientY,
+  drag = { pill:pill, source:Number(pill.dataset.pick), startX:e.clientX, startY:e.clientY,
            x:e.clientX, y:e.clientY, moved:false, ghost:null, target:null };
   try{ pill.setPointerCapture(e.pointerId); }catch(err){}
   pill.addEventListener("pointermove", onDragMove);
@@ -358,6 +439,7 @@ function onDragMove(e){
   drag.x = e.clientX; drag.y = e.clientY;
   if(!drag.moved && Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) > DRAG_THRESHOLD){
     drag.moved = true;
+    if(document.activeElement && document.activeElement.tagName === "INPUT") document.activeElement.blur();
     const g = drag.pill.cloneNode(true);
     g.removeAttribute("id");
     g.classList.add("drag-ghost");
@@ -371,14 +453,13 @@ function onDragMove(e){
   drag.ghost.style.left = drag.x + "px";
   drag.ghost.style.top = drag.y + "px";
   const el = document.elementFromPoint(drag.x, drag.y);
-  const zone = el && el.closest("[data-drop='send']");
   const row = el && el.closest("[data-drop-row]");
-  const target = zone ? "send" : (row ? row.dataset.dropRow : null);
-  if(drag.target !== target){
+  const target = row ? Number(row.dataset.dropRow) : null;
+  const validTarget = target !== null && target !== drag.source ? target : null;
+  if(drag.target !== validTarget){
     clearDropHighlights();
-    drag.target = target;
-    if(target === "send") $("sendRow").classList.add("drop-active");
-    else if(target !== null){ const r = $("rrow" + target); if(r) r.classList.add("drop-active"); }
+    drag.target = validTarget;
+    if(validTarget !== null && rows[validTarget]) rows[validTarget].classList.add("drop-active");
   }
 }
 function onDragEnd(e){
@@ -391,8 +472,7 @@ function onDragEnd(e){
   if(d.moved){
     suppressClick = true;
     setTimeout(() => { suppressClick = false; }, 400);
-    if(d.target === "send" && d.source !== "from") swapWithSend(Number(d.source));
-    else if(d.target !== "send" && d.target !== null && d.source === "from") swapWithSend(Number(d.target));
+    if(d.target !== null && d.target !== d.source) swapRows(d.source, d.target);
     if(d.ghost){
       const g = d.ghost;
       g.classList.add("ghost-out");
@@ -404,7 +484,7 @@ function onDragEnd(e){
   }
   drag = null;
 }
-document.querySelectorAll("[data-pick]").forEach(pill => {
+btns.forEach(pill => {
   pill.addEventListener("pointerdown", onDragStart);
   pill.addEventListener("click", () => {
     if(suppressClick){ suppressClick = false; return; }
@@ -414,8 +494,7 @@ document.querySelectorAll("[data-pick]").forEach(pill => {
 list.addEventListener("click", e => {
   const b = e.target.closest(".item");
   if(!b) return;
-  const v = b.dataset.code;
-  if(pickerTarget === "from") setFromCode(v); else setToCode(pickerTarget, v);
+  setCode(pickerTarget, b.dataset.code);
   closePicker();
 });
 search.addEventListener("input", () => renderList(search.value));
@@ -423,23 +502,28 @@ backdrop.addEventListener("click", closePicker);
 $("sheetClose").addEventListener("click", closePicker);
 document.addEventListener("keydown", e => { if(e.key === "Escape") closePicker(); });
 
-fromAmt.addEventListener("input", () => { clean(fromAmt); computeAll(); savePrefs(); });
-$("swapBtn").addEventListener("click", () => {
-  const f = fromCode; fromCode = toCodes[0]; toCodes[0] = f;
-  validCodes(); syncLabels(); computeAll(); savePrefs();
-});
 $("refreshBtn").addEventListener("click", fetchRates);
-document.querySelectorAll(".quick button").forEach(b => b.addEventListener("click", () => { fromAmt.value = b.dataset.amt; computeAll(); savePrefs(); }));
+document.querySelectorAll(".quick button").forEach(b => b.addEventListener("click", () => {
+  activeRaw = b.dataset.amt;
+  computeAll();
+  savePrefs();
+  flashSwap(rows[activeIndex]);
+}));
 window.addEventListener("online", fetchRates);
 
 (function init(){
   loadCache();
   const p = loadPrefs();
-  fromCode = p.from && rates[p.from] ? p.from : (rates.GBP ? "GBP" : "USD");
-  const defaults = ["GHS", "CAD", "USD"];
-  const saved = Array.isArray(p.to) ? p.to : (typeof p.to === "string" ? [p.to] : []);
-  toCodes = defaults.map((d, i) => saved[i] && rates[saved[i]] ? saved[i] : d);
-  fromAmt.value = p.amt || "100";
+  if(Array.isArray(p.codes)){
+    codes = DEFAULTS.map((d, i) => p.codes[i] && rates[p.codes[i]] ? p.codes[i] : d);
+    activeIndex = Number.isInteger(p.active) && p.active >= 0 && p.active < 4 ? p.active : 0;
+  }else{
+    const fromSaved = p.from && rates[p.from] ? p.from : (rates.GBP ? "GBP" : "USD");
+    const toSaved = Array.isArray(p.to) ? p.to : (typeof p.to === "string" ? [p.to] : []);
+    codes = [fromSaved, ...DEFAULTS.slice(1).map((d, i) => toSaved[i] && rates[toSaved[i]] ? toSaved[i] : d)];
+    activeIndex = 0;
+  }
+  activeRaw = typeof p.amt === "string" ? p.amt.replace(/,/g, "") : "100";
   validCodes(); syncLabels(); setStatus(); computeAll();
   fetchRates();
   setInterval(fetchRates, 30 * 60 * 1000);
