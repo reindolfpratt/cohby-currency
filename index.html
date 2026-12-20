@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#eaf1ff">
-<meta name="description" content="Cohby Currency — a soft, simple converter for four currencies at once. Edit any currency in place.">
+<meta name="description" content="Cohby Currency — a soft, simple converter for as many currencies as you like. Edit any currency in place.">
 <title>Cohby Currency</title>
 <style>
 :root{
@@ -16,7 +16,9 @@
   --accent:#2f6fed; --accent-soft:#e9f1ff; --accent-line:rgba(47,111,237,.32);
   --glass:rgba(255,255,255,.58); --overlay:rgba(24,32,50,.34);
   --shadow:0 18px 50px rgba(43,58,100,.10); --sheet-shadow:0 -18px 50px rgba(28,40,70,.16);
-  --active-shadow:0 6px 20px rgba(47,111,237,.09);
+  --active-shadow:0 6px 20px rgba(47,111,237,.09); --danger:#d92d20;
+  --ink2:#667085; --grid:#e9ecf2; --axis:#c3c9d4;
+  --s0:#257de0; --s1:#f47230; --s2:#00b894; --s3:#f2a600; --s4:#ee7fac; --s5:#008a17;
 }
 @media (prefers-color-scheme:dark){
   :root{
@@ -27,10 +29,13 @@
     --glass:rgba(30,38,53,.68); --overlay:rgba(4,7,14,.62);
     --shadow:0 18px 50px rgba(0,0,0,.38); --sheet-shadow:0 -18px 50px rgba(0,0,0,.45);
     --active-shadow:0 6px 20px rgba(0,0,0,.28);
+    --ink2:#a3aec2; --grid:#2d3749; --axis:#4a566c;
+    --s0:#338ced; --s1:#e76624; --s2:#00a888; --s3:#d28e05; --s4:#e24d8b; --s5:#0aac23;
   }
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
+[hidden]{display:none!important}
 body{
   background:radial-gradient(700px 360px at 50% -6%,rgba(120,165,255,.20),transparent 70%),linear-gradient(180deg,var(--bg1) 0%,var(--bg2) 58%,var(--bg3) 100%);
   background-attachment:fixed;
@@ -51,8 +56,23 @@ h1{font-size:17px;margin:0;letter-spacing:-.3px;font-weight:650}
 .card-head{display:flex;align-items:center;justify-content:space-between;margin:0 5px 12px}
 .card-head .title{font-size:12px;font-weight:650;color:var(--muted);letter-spacing:.1px}
 .badge{background:var(--surface-3);color:var(--muted);border-radius:999px;padding:4px 10px;font-size:10px;font-weight:650}
-.crow{display:flex;align-items:center;gap:10px;background:var(--surface-2);border:1.5px solid var(--line);border-radius:20px;padding:13px 13px;margin-bottom:10px;transition:background .15s,border-color .15s,box-shadow .15s,outline-color .15s;outline:2px dashed transparent;outline-offset:2px}
-.crow:last-child{margin-bottom:0}
+.crow{display:flex;align-items:center;gap:10px;background:var(--surface-2);border:1.5px solid var(--line);border-radius:20px;padding:13px 13px;position:relative;z-index:1;touch-action:pan-y;transition:background .15s,border-color .15s,box-shadow .15s,outline-color .15s,transform .24s cubic-bezier(.22,1,.36,1);outline:2px dashed transparent;outline-offset:2px}
+.swipe{position:relative;margin-bottom:10px;border-radius:20px}
+.swipe.sliding,.swipe.removing{overflow:hidden}
+.swipe.swiping .crow{transition:none;cursor:grabbing;user-select:none;-webkit-user-select:none}
+.swipe.open .crow>*{pointer-events:none}
+.swipe.removing{transition:height .2s ease,margin-bottom .2s ease,opacity .16s ease;opacity:0;pointer-events:none}
+.swipe.adding{animation:cardin .26s cubic-bezier(.22,1,.36,1)}
+@keyframes cardin{0%{opacity:0;transform:translateY(-8px)}100%{opacity:1;transform:none}}
+.del{position:absolute;top:0;right:0;bottom:0;width:82px;border:0;border-radius:20px;background:var(--danger);color:#fff;font-family:var(--sans);font-size:13px;font-weight:650;cursor:pointer;opacity:0}
+.swipe.sliding .del{opacity:1}
+.del:active{filter:brightness(.92)}
+.del:focus-visible{outline:2px solid #fff;outline-offset:-5px}
+.add{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:50px;border:1.5px dashed var(--accent-line);border-radius:20px;background:transparent;color:var(--accent);font-family:var(--sans);font-size:14px;font-weight:650;cursor:pointer;transition:background .12s,transform .12s}
+.add span{font-size:18px;line-height:1;font-weight:500}
+.add:active{transform:scale(.98);background:var(--accent-soft)}
+.add:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (hover:hover){.add:hover{background:var(--accent-soft)}}
 @media (hover:hover){.crow:not(.active):hover{border-color:var(--accent-line)}}
 .crow.active{background:var(--surface);border-color:var(--accent-line);box-shadow:var(--active-shadow)}
 .crow.drop-active{outline-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 4px rgba(47,111,237,.08)}
@@ -69,7 +89,7 @@ body.dragging-active{cursor:grabbing}
 .drag-ghost{position:fixed;z-index:1000;pointer-events:none;transform:translate(-50%,-50%) scale(1.06);box-shadow:0 14px 30px rgba(30,50,95,.24);opacity:.97;margin:0}
 .drag-ghost.ghost-out{opacity:0;transform:translate(-50%,-50%) scale(.9);transition:opacity .16s,transform .16s}
 .rright{flex:1;min-width:0;text-align:right;cursor:text}
-.amt{display:block;width:100%;border:0;outline:0;background:transparent;color:var(--text);font-family:var(--mono);font-size:clamp(21px,6vw,26px);font-weight:600;letter-spacing:-.7px;font-variant-numeric:tabular-nums;padding:0;text-align:right;caret-color:var(--accent)}
+.amt{display:block;width:100%;border:0;outline:0;background:transparent;color:var(--text);font-family:var(--mono);font-size:clamp(21px,6vw,26px);font-weight:600;letter-spacing:-.7px;font-variant-numeric:tabular-nums;padding:0;text-align:right;caret-color:var(--accent);touch-action:pan-y}
 .crow.active .amt{font-weight:650}
 .amt::placeholder{color:var(--muted);opacity:.45}
 .rrate{font-size:10.5px;color:var(--muted);margin-top:3px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -94,6 +114,7 @@ footer a{color:var(--accent);text-decoration:none}
 .list{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 10px 14px}
 .item{display:flex;align-items:center;gap:11px;width:100%;border:0;background:transparent;border-radius:16px;padding:11px 12px;text-align:left;color:var(--text);cursor:pointer;transition:background .12s}
 .item:active{background:var(--surface-2)}
+.item:disabled{opacity:.5;cursor:default;background:transparent}
 .item.sel{background:var(--accent-soft)}
 .item .flag{font-size:22px;width:28px;text-align:center;flex-shrink:0}
 .item .code{font-weight:700;font-size:14px;width:42px;font-family:var(--mono);flex-shrink:0}
@@ -102,6 +123,39 @@ footer a{color:var(--accent);text-decoration:none}
 .item .tag{font-size:9px;color:var(--muted);background:var(--surface-3);border-radius:999px;padding:3px 7px;flex-shrink:0}
 .item .check{color:var(--accent);font-weight:800;font-size:14px;flex-shrink:0}
 .empty{padding:32px 16px;text-align:center;color:var(--muted);font-size:13px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin-bottom:13px;border-radius:999px;background:var(--glass);border:1px solid var(--line)}
+.tabs button{min-height:40px;border:0;border-radius:999px;background:transparent;color:var(--ink2);font-family:var(--sans);font-size:13.5px;font-weight:650;cursor:pointer;transition:background .15s,color .15s}
+.tabs button[aria-selected=true]{background:var(--surface);color:var(--text);box-shadow:0 2px 8px rgba(25,40,80,.08)}
+.tabs button:focus-visible,.ranges button:focus-visible,.base:focus-visible,.line-row:focus-visible,.plot:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ranges{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:13px}
+.ranges button{min-height:38px;border-radius:999px;border:1px solid var(--line);background:var(--glass);color:var(--ink2);font-family:var(--sans);font-size:12.5px;font-weight:650;cursor:pointer;transition:background .12s,color .12s,border-color .12s}
+.ranges button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent-line)}
+.chart-title{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:0 5px;font-size:15px;font-weight:650}
+.base{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 11px;border-radius:999px;border:1px solid var(--accent-line);background:var(--accent-soft);color:var(--accent);font-family:var(--mono);font-size:14px;font-weight:700;cursor:pointer}
+.base small{font-size:9px}
+.chart-sub{margin:7px 5px 12px;font-size:11.5px;line-height:1.5;color:var(--ink2)}
+.plot{position:relative;height:236px;border-radius:12px;touch-action:pan-y;cursor:crosshair;user-select:none;-webkit-user-select:none}
+.plot svg{display:block;width:100%;height:100%;overflow:visible;transition:opacity .15s}
+.plot.loading svg{opacity:.35}
+.plot text{font-family:var(--sans);font-size:10.5px;fill:var(--ink2);font-variant-numeric:tabular-nums}
+.plot text.end{fill:var(--text);font-weight:650}
+.plot-msg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:0 24px;text-align:center;font-size:13px;line-height:1.5;color:var(--ink2)}
+.plot-msg button{min-height:38px;padding:0 18px;border-radius:999px;border:1px solid var(--accent-line);background:var(--surface);color:var(--accent);font-family:var(--sans);font-size:13px;font-weight:650;cursor:pointer}
+.tip{position:absolute;top:4px;z-index:2;pointer-events:none;min-width:148px;padding:9px 11px;border-radius:12px;background:var(--surface);border:1px solid var(--line);box-shadow:0 8px 24px rgba(20,30,60,.18);font-size:11px;color:var(--ink2)}
+.tip div{display:flex;align-items:center;gap:7px;margin-top:5px;white-space:nowrap}
+.tip strong{color:var(--text);font-size:12px;font-variant-numeric:tabular-nums}
+.tip i,.line-row i{flex-shrink:0;width:14px;height:3px;border-radius:2px;background:var(--c)}
+.lines{margin-top:10px}
+.line-row{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;padding:7px 5px;border:0;border-top:1px solid var(--line);background:transparent;color:var(--text);font-family:var(--sans);text-align:left;cursor:pointer}
+.line-row .who{flex:1;min-width:0}
+.line-row b{font-size:13.5px;font-weight:650}
+.line-row small{display:block;margin-top:2px;font-size:11px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
+.line-row .pct{font-size:15px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
+.line-row[aria-pressed=false] i{background:transparent;box-shadow:inset 0 0 0 1px var(--axis)}
+.line-row[aria-pressed=false] b,.line-row[aria-pressed=false] .pct{color:var(--ink2);font-weight:500}
+.line-row[aria-pressed=false] .pct{font-size:12px}
+.chart-note{margin:10px 5px 0;font-size:11px;line-height:1.55;color:var(--ink2)}
+.chart-note a{color:var(--accent);text-decoration:none}
 @media (min-width:520px){.app{padding-top:28px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -114,39 +168,19 @@ footer a{color:var(--accent);text-decoration:none}
     <div class="avatar" aria-hidden="true">C</div>
   </header>
 
+  <div class="tabs" role="tablist" aria-label="View">
+    <button type="button" role="tab" id="tabConvert" aria-controls="viewConvert" aria-selected="true">Convert</button>
+    <button type="button" role="tab" id="tabCharts" aria-controls="viewCharts" aria-selected="false" tabindex="-1">Charts</button>
+  </div>
+
+  <div id="viewConvert" role="tabpanel" aria-labelledby="tabConvert">
   <div class="status" id="status"><span class="dot"></span> Checking rates…</div>
 
   <main class="card">
-    <div class="card-head"><span class="title">Tap any amount to edit</span><span class="badge">4 currencies</span></div>
+    <div class="card-head"><span class="title" id="cardTitle" aria-live="polite">Tap any amount to edit</span><span class="badge" id="badge"></span></div>
 
-    <div class="crow active" id="row0" data-drop-row="0">
-      <button class="cur-pill active" id="btn0" data-pick="0" aria-label="Choose currency 1"><span class="flag" id="flag0">🇬🇧</span><span class="code" id="code0">GBP</span><span class="chev">▾</span></button>
-      <div class="rright">
-        <input id="amt0" class="amt" data-row="0" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="100" placeholder="0" aria-label="Amount in British Pound">
-        <div class="rrate" id="rate0">British Pound</div>
-      </div>
-    </div>
-    <div class="crow" id="row1" data-drop-row="1">
-      <button class="cur-pill" id="btn1" data-pick="1" aria-label="Choose currency 2"><span class="flag" id="flag1">🇬🇭</span><span class="code" id="code1">GHS</span><span class="chev">▾</span></button>
-      <div class="rright">
-        <input id="amt1" class="amt" data-row="1" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="" placeholder="0" aria-label="Amount in Ghanaian Cedi">
-        <div class="rrate" id="rate1"></div>
-      </div>
-    </div>
-    <div class="crow" id="row2" data-drop-row="2">
-      <button class="cur-pill" id="btn2" data-pick="2" aria-label="Choose currency 3"><span class="flag" id="flag2">🇨🇦</span><span class="code" id="code2">CAD</span><span class="chev">▾</span></button>
-      <div class="rright">
-        <input id="amt2" class="amt" data-row="2" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="" placeholder="0" aria-label="Amount in Canadian Dollar">
-        <div class="rrate" id="rate2"></div>
-      </div>
-    </div>
-    <div class="crow" id="row3" data-drop-row="3">
-      <button class="cur-pill" id="btn3" data-pick="3" aria-label="Choose currency 4"><span class="flag" id="flag3">🇺🇸</span><span class="code" id="code3">USD</span><span class="chev">▾</span></button>
-      <div class="rright">
-        <input id="amt3" class="amt" data-row="3" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="" placeholder="0" aria-label="Amount in US Dollar">
-        <div class="rrate" id="rate3"></div>
-      </div>
-    </div>
+    <div id="rows"></div>
+    <button type="button" class="add" id="addBtn"><span aria-hidden="true">+</span> Add currency</button>
   </main>
 
   <div class="quick" aria-label="Quick amounts">
@@ -155,11 +189,27 @@ footer a{color:var(--accent);text-decoration:none}
     <button type="button" data-amt="100">100</button>
     <button type="button" data-amt="1000">1,000</button>
   </div>
+  </div>
+
+  <div id="viewCharts" role="tabpanel" aria-labelledby="tabCharts" hidden>
+    <div class="ranges" id="ranges" role="group" aria-label="Time range"></div>
+    <section class="card">
+      <div class="chart-title">What 1 <button type="button" class="base" id="baseBtn"></button> buys</div>
+      <p class="chart-sub" id="chartSub"></p>
+      <div class="plot" id="plot" tabindex="0" role="group" aria-label="Chart">
+        <svg id="chartSvg" aria-hidden="true"></svg>
+        <div class="tip" id="chartTip" aria-live="polite" hidden></div>
+        <div class="plot-msg" id="plotMsg" hidden></div>
+      </div>
+      <div class="lines" id="lines"></div>
+      <p class="chart-note" id="chartNote"></p>
+    </section>
+  </div>
 
   <footer>
     <div class="copy">© Cohby consulting services</div>
     Rates via <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">exchangerate-api.com</a> · works offline with saved rates
-    <div class="tiphint">Tip: tap any amount to edit · drag currencies to reorder</div>
+    <div class="tiphint" id="tipHint">Tip: drag currencies to reorder · swipe a card left to remove it</div>
   </footer>
 </div>
 
@@ -179,10 +229,9 @@ const API = "https://open.er-api.com/v6/latest/USD";
 const KEY = "cohby-currency-v2";
 const DEFAULTS = ["GBP", "GHS", "CAD", "USD"];
 const $ = id => document.getElementById(id);
-const rows = [0, 1, 2, 3].map(i => $("row" + i));
-const btns = [0, 1, 2, 3].map(i => $("btn" + i));
-const amts = [0, 1, 2, 3].map(i => $("amt" + i));
-const rateEls = [0, 1, 2, 3].map(i => $("rate" + i));
+const MIN_CARDS = 2;
+const rowsEl = $("rows"), addBtn = $("addBtn"), cardTitle = $("cardTitle");
+let wraps = [], rows = [], btns = [], amts = [], rateEls = [];
 const backdrop = $("backdrop"), sheet = $("sheet"), search = $("search"), list = $("currencyList");
 let rates = {}, updated = "", live = false;
 let codes = DEFAULTS.slice(), activeIndex = 0, activeRaw = "100", baseUsd = 0, pickerTarget = null;
@@ -216,6 +265,28 @@ function setStatus(){
   s.className = "status" + (live ? "" : " offline");
   s.innerHTML = '<span class="dot"></span> ' + (live ? "Live rates · updated " + updated : "Offline · saved rates from " + updated);
 }
+function renderRows(){
+  openRow = null;
+  rowsEl.innerHTML = codes.map((c, i) =>
+    '<div class="swipe">' +
+      '<div class="crow" id="row' + i + '" data-drop-row="' + i + '">' +
+        '<button type="button" class="cur-pill" id="btn' + i + '" data-pick="' + i + '"><span class="flag" id="flag' + i + '"></span><span class="code" id="code' + i + '"></span><span class="chev">▾</span></button>' +
+        '<div class="rright">' +
+          '<input id="amt' + i + '" class="amt" data-row="' + i + '" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="0">' +
+          '<div class="rrate" id="rate' + i + '"></div>' +
+        '</div>' +
+      '</div>' +
+      '<button type="button" class="del" id="del' + i + '">Delete</button>' +
+    '</div>').join("");
+  wraps = Array.from(rowsEl.children);
+  rows = codes.map((c, i) => $("row" + i));
+  btns = codes.map((c, i) => $("btn" + i));
+  amts = codes.map((c, i) => $("amt" + i));
+  rateEls = codes.map((c, i) => $("rate" + i));
+  codes.forEach((c, i) => { bindAmount(amts[i], i); bindPill(btns[i]); bindSwipe(wraps[i], i); });
+  $("badge").textContent = codes.length + " currencies";
+  addBtn.hidden = codes.length >= Object.keys(rates).length;
+}
 function syncLabels(){
   codes.forEach((c, i) => {
     const isAct = i === activeIndex;
@@ -225,6 +296,7 @@ function syncLabels(){
     rows[i].classList.toggle("active", isAct);
     btns[i].setAttribute("aria-label", "Choose currency " + (i + 1) + ", currently " + nameOf(c));
     amts[i].setAttribute("aria-label", "Amount in " + nameOf(c));
+    $("del" + i).setAttribute("aria-label", "Delete " + nameOf(c));
   });
 }
 function syncRateLines(){
@@ -311,13 +383,62 @@ function setCode(i, v){
   validCodes(); syncLabels(); computeAll(); savePrefs();
 }
 
+const reduceMotion = window.matchMedia("(prefers-reduced-motion:reduce)");
+function addCard(c){
+  if(!rates[c] || codes.includes(c)) return;
+  codes.push(c);
+  renderRows(); syncLabels(); computeAll(); savePrefs();
+  const wrap = wraps[codes.length - 1];
+  wrap.classList.add("adding");
+  setTimeout(() => wrap.classList.remove("adding"), 300);
+  addBtn.scrollIntoView({ block:"nearest", behavior:reduceMotion.matches ? "auto" : "smooth" });
+}
+let removing = false;
+function removeCard(i){
+  if(removing) return;
+  if(codes.length <= MIN_CARDS){ closeOpenRow(); showMinNotice(); return; }
+  removing = true;
+  const wrap = wraps[i], code = codes[i], keyboard = wrap.querySelector(".del").matches(":focus-visible");
+  wrap.style.height = wrap.offsetHeight + "px";
+  void wrap.offsetHeight;
+  wrap.classList.add("removing");
+  wrap.style.height = "0px";
+  wrap.style.marginBottom = "0px";
+  setTimeout(() => {
+    removing = false;
+    const at = codes.indexOf(code);
+    if(at !== -1) dropCode(at);
+    if(keyboard) btns[Math.min(i, codes.length - 1)].focus();
+  }, reduceMotion.matches ? 0 : 210);
+}
+function dropCode(i){
+  if(i === activeIndex){
+    // Hand the amount over to a neighbour so the other values stay put.
+    const next = i + 1 < codes.length ? i + 1 : i - 1;
+    if(activeRaw !== "") activeRaw = amts[next].value.replace(/,/g, "");
+    activeIndex = next;
+  }
+  codes.splice(i, 1);
+  if(activeIndex > i) activeIndex--;
+  renderRows(); syncLabels(); computeAll(); savePrefs();
+}
+let noticeTimer = 0;
+function showMinNotice(){
+  cardTitle.textContent = "Keep at least " + MIN_CARDS + " currencies";
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => { cardTitle.textContent = "Tap any amount to edit"; }, 2200);
+}
+
+// target is a card index, null to add a new card, or "base" for the chart.
 function openPicker(target){
-  pickerTarget = Number(target);
-  $("sheetTitle").textContent = "Select currency";
+  closeOpenRow();
+  pickerTarget = target;
+  $("sheetTitle").textContent = target === "base" ? "Compare against" : target === null ? "Add currency" : "Select currency";
+  search.parentElement.hidden = target === "base";
   search.value = "";
   renderList("");
   backdrop.classList.add("show"); sheet.classList.add("show");
-  setTimeout(() => search.focus(), 280);
+  if(target !== "base") setTimeout(() => search.focus(), 280);
 }
 function closePicker(){
   backdrop.classList.remove("show"); sheet.classList.remove("show");
@@ -325,7 +446,7 @@ function closePicker(){
 }
 function renderList(q){
   const query = q.trim().toLowerCase();
-  const filtered = Object.keys(rates).filter(c =>
+  const filtered = (pickerTarget === "base" ? codes.slice() : Object.keys(rates)).filter(c =>
     !query || c.toLowerCase().includes(query) || nameOf(c).toLowerCase().includes(query));
   if(query){
     const score = c => {
@@ -339,12 +460,13 @@ function renderList(q){
     filtered.sort((a, b) => score(a) - score(b) || (a < b ? -1 : 1));
   }
   if(!filtered.length){ list.innerHTML = '<div class="empty">No currencies found</div>'; return; }
-  const current = codes[pickerTarget];
+  const adding = pickerTarget === null;
+  const current = adding ? null : pickerTarget === "base" ? chart.base : codes[pickerTarget];
   list.innerHTML = filtered.map(c => {
     const selected = c === current;
-    const used = !selected && codes.includes(c);
-    const tail = selected ? '<span class="check">✓</span>' : used ? '<span class="tag">in use</span>' : '';
-    return '<button type="button" class="item' + (selected ? " sel" : "") + '" data-code="' + c + '">' +
+    const used = !selected && pickerTarget !== "base" && codes.includes(c);
+    const tail = selected ? '<span class="check">✓</span>' : used ? '<span class="tag">' + (adding ? "added" : "in use") + '</span>' : '';
+    return '<button type="button" class="item' + (selected ? " sel" : "") + '" data-code="' + c + '"' + (adding && used ? " disabled" : "") + '>' +
       '<span class="flag">' + flagOf(c) + '</span><span class="code">' + c + '</span>' +
       '<span class="name">' + nameOf(c) + '</span>' + tail + '</button>';
   }).join("");
@@ -372,7 +494,7 @@ function activateRow(i, selectAll){
   }
 }
 
-amts.forEach((input, i) => {
+function bindAmount(input, i){
   input.addEventListener("focus", () => activateRow(i, i !== activeIndex));
   input.addEventListener("mouseup", e => {
     if(selectOnMouseUp === i){
@@ -400,6 +522,83 @@ amts.forEach((input, i) => {
   input.closest(".rright").addEventListener("click", e => {
     if(e.target !== input) input.focus();
   });
+}
+
+// Swipe a card left to reveal its Delete button.
+const SWIPE_OPEN = 90;
+let openRow = null, swipe = null;
+function isSwipe(dx, dy){ return Math.abs(dx) > Math.abs(dy) * 1.3; }
+function slideTo(i, x){ rows[i].style.transform = x ? "translateX(" + x + "px)" : ""; }
+function settleRow(i, open){
+  const wrap = wraps[i];
+  if(open && openRow !== null && openRow !== i) settleRow(openRow, false);
+  wrap.classList.remove("swiping");
+  wrap.classList.toggle("open", open);
+  clearTimeout(wrap._settle);
+  if(open){ wrap.classList.add("sliding"); openRow = i; }
+  else{
+    if(openRow === i) openRow = null;
+    wrap._settle = setTimeout(() => wrap.classList.remove("sliding"), 250);
+  }
+  slideTo(i, open ? -SWIPE_OPEN : 0);
+}
+function closeOpenRow(){ if(openRow !== null) settleRow(openRow, false); }
+function bindSwipe(wrap, i){
+  const row = rows[i], del = wrap.querySelector(".del");
+  let swallowClick = false;
+  row.addEventListener("pointerdown", e => {
+    swallowClick = false;
+    if((swipe && swipe.on) || removing || (e.pointerType === "mouse" && e.button !== 0)) return;
+    // With a mouse, dragging inside the amount being edited still selects text.
+    if(e.pointerType === "mouse" && e.target === amts[i] && document.activeElement === amts[i]) return;
+    swipe = { id:e.pointerId, x:e.clientX, y:e.clientY, from:openRow === i ? -SWIPE_OPEN : 0, at:0, on:false, lastX:e.clientX, lastT:e.timeStamp, v:0 };
+  });
+  row.addEventListener("pointermove", e => {
+    if(!swipe || e.pointerId !== swipe.id) return;
+    const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
+    if(!swipe.on){
+      if(Math.hypot(dx, dy) <= DRAG_THRESHOLD) return;
+      if(!isSwipe(dx, dy) || (dx > 0 && !swipe.from)){ swipe = null; return; }
+      swipe.on = true;
+      if(document.activeElement && document.activeElement.tagName === "INPUT") document.activeElement.blur();
+      if(openRow !== null && openRow !== i) closeOpenRow();
+      clearTimeout(wrap._settle);
+      wrap.classList.add("sliding", "swiping");
+      try{ row.setPointerCapture(e.pointerId); }catch(err){}
+    }
+    if(e.cancelable) e.preventDefault();
+    const dt = e.timeStamp - swipe.lastT;
+    if(dt > 0) swipe.v = (e.clientX - swipe.lastX) / dt;
+    swipe.lastX = e.clientX; swipe.lastT = e.timeStamp;
+    let x = Math.min(0, swipe.from + dx);
+    if(codes.length <= MIN_CARDS) x *= .15;
+    else if(x < -SWIPE_OPEN) x = -SWIPE_OPEN + (x + SWIPE_OPEN) * .2;
+    swipe.at = x;
+    slideTo(i, x);
+  });
+  const end = e => {
+    if(!swipe || e.pointerId !== swipe.id) return;
+    const s = swipe;
+    swipe = null;
+    if(!s.on) return;
+    swallowClick = true;
+    if(codes.length <= MIN_CARDS){ settleRow(i, false); showMinNotice(); return; }
+    const open = e.type === "pointercancel" ? s.from !== 0 : s.v < -.35 ? true : s.v > .35 ? false : s.at < -SWIPE_OPEN / 2;
+    settleRow(i, open);
+  };
+  row.addEventListener("pointerup", end);
+  row.addEventListener("pointercancel", end);
+  row.addEventListener("click", e => {
+    if(swallowClick){ swallowClick = false; e.stopPropagation(); e.preventDefault(); return; }
+    if(openRow === i){ e.stopPropagation(); closeOpenRow(); }
+  }, true);
+  del.addEventListener("click", () => removeCard(i));
+  // Keyboard and screen reader users reach Delete by focusing it.
+  del.addEventListener("focus", () => { if(del.matches(":focus-visible")) settleRow(i, true); });
+  del.addEventListener("blur", () => { if(openRow === i) settleRow(i, false); });
+}
+document.addEventListener("pointerdown", e => {
+  if(openRow !== null && !wraps[openRow].contains(e.target)) closeOpenRow();
 });
 
 let drag = null, suppressClick = false;
@@ -437,7 +636,9 @@ function onDragStart(e){
 function onDragMove(e){
   if(!drag) return;
   drag.x = e.clientX; drag.y = e.clientY;
-  if(!drag.moved && Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) > DRAG_THRESHOLD){
+  const dx = e.clientX - drag.startX, dy = e.clientY - drag.startY;
+  if(!drag.moved && Math.hypot(dx, dy) > DRAG_THRESHOLD){
+    if(dx < 0 && isSwipe(dx, dy)){ releasePill(drag.pill); drag = null; return; } // the card takes it as a swipe
     drag.moved = true;
     if(document.activeElement && document.activeElement.tagName === "INPUT") document.activeElement.blur();
     const g = drag.pill.cloneNode(true);
@@ -462,12 +663,15 @@ function onDragMove(e){
     if(validTarget !== null && rows[validTarget]) rows[validTarget].classList.add("drop-active");
   }
 }
+function releasePill(pill){
+  pill.removeEventListener("pointermove", onDragMove);
+  pill.removeEventListener("pointerup", onDragEnd);
+  pill.removeEventListener("pointercancel", onDragEnd);
+}
 function onDragEnd(e){
   if(!drag) return;
   const d = drag;
-  d.pill.removeEventListener("pointermove", onDragMove);
-  d.pill.removeEventListener("pointerup", onDragEnd);
-  d.pill.removeEventListener("pointercancel", onDragEnd);
+  releasePill(d.pill);
   try{ d.pill.releasePointerCapture(e.pointerId); }catch(err){}
   if(d.moved){
     suppressClick = true;
@@ -484,17 +688,20 @@ function onDragEnd(e){
   }
   drag = null;
 }
-btns.forEach(pill => {
+function bindPill(pill){
   pill.addEventListener("pointerdown", onDragStart);
   pill.addEventListener("click", () => {
     if(suppressClick){ suppressClick = false; return; }
-    openPicker(pill.dataset.pick);
+    openPicker(Number(pill.dataset.pick));
   });
-});
+}
+addBtn.addEventListener("click", () => openPicker(null));
 list.addEventListener("click", e => {
   const b = e.target.closest(".item");
   if(!b) return;
-  setCode(pickerTarget, b.dataset.code);
+  if(pickerTarget === "base") setChartBase(b.dataset.code);
+  else if(pickerTarget === null) addCard(b.dataset.code);
+  else setCode(pickerTarget, b.dataset.code);
   closePicker();
 });
 search.addEventListener("input", () => renderList(search.value));
@@ -502,7 +709,10 @@ backdrop.addEventListener("click", closePicker);
 $("sheetClose").addEventListener("click", closePicker);
 document.addEventListener("keydown", e => { if(e.key === "Escape") closePicker(); });
 
-$("refreshBtn").addEventListener("click", fetchRates);
+$("refreshBtn").addEventListener("click", () => {
+  fetchRates();
+  if(chartsOpen()){ hist.t = 0; loadChart(); }
+});
 document.querySelectorAll(".quick button").forEach(b => b.addEventListener("click", () => {
   activeRaw = b.dataset.amt;
   computeAll();
@@ -511,12 +721,359 @@ document.querySelectorAll(".quick button").forEach(b => b.addEventListener("clic
 }));
 window.addEventListener("online", fetchRates);
 
+// ---- Charts ----
+// Daily reference rates, fetched per US dollar and crossed to the chosen base.
+const HIST_API = "https://api.frankfurter.dev/v2/rates?base=USD";
+const RANGES = {
+  "2D":{ days:2 }, "1W":{ days:7 }, "1M":{ months:1 }, "3M":{ months:3 },
+  "1Y":{ months:12 }, "2Y":{ months:24 }, "3Y":{ months:36, monthly:true }, "5Y":{ months:60, monthly:true },
+  "7Y":{ months:84, monthly:true }, "10Y":{ months:120, monthly:true }, "20Y":{ months:240, monthly:true }
+};
+const MAX_LINES = 6, DAY = 864e5, HIST_TTL = 3 * 36e5, LOOKBACK = 12;
+const plot = $("plot"), tip = $("chartTip"), plotMsg = $("plotMsg");
+// lines: currency -> colour slot, so a currency keeps its colour while it is shown.
+let chart = { base:"", range:"1Y", lines:{}, off:[] };
+// recent: the last three weeks, daily. series: older points per range. A point is [day, rate, isAverage].
+let hist = { t:0, recent:{}, series:{} };
+let chartReq = 0, chartView = null, chartError = false, chartOffline = false, crossAt = -1, chartNotice = 0;
+const noHistory = new Set();
+
+function readStore(k, d){ try{ return Object.assign(d, JSON.parse(localStorage.getItem(KEY + k)) || {}); }catch(e){ return d; } }
+function writeStore(k, v){ try{ localStorage.setItem(KEY + k, JSON.stringify(v)); }catch(e){} }
+function chartsOpen(){ return !$("viewCharts").hidden; }
+function isoDay(d){ return new Date(d * DAY).toISOString().slice(0, 10); }
+function dayText(d, opts){ return new Date(d * DAY).toLocaleDateString("en-GB", Object.assign({ timeZone:"UTC" }, opts)); }
+function fullDay(d){ return dayText(d, { day:"numeric", month:"short", year:"numeric" }); }
+function rangeStart(end, r){
+  if(r.days) return end - r.days;
+  const t = new Date(end * DAY), y = t.getUTCFullYear(), m = t.getUTCMonth() - r.months;
+  const lastDay = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  return Date.UTC(y, m, Math.min(t.getUTCDate(), lastDay)) / DAY;
+}
+function lastDataDay(){
+  return Math.max(0, ...Object.values(hist.recent).map(p => p.length ? p[p.length - 1][0] : 0));
+}
+async function fetchHistory(query, want){
+  const out = {};
+  want.forEach(c => { out[c] = []; });
+  let ask = want.filter(c => !noHistory.has(c));
+  while(ask.length){
+    const res = await fetch(HIST_API + query + "&quotes=" + ask.join(","), AbortSignal.timeout ? { signal:AbortSignal.timeout(30000) } : {});
+    const data = await res.json();
+    if(res.ok){
+      data.forEach(r => { if(out[r.quote] && r.rate > 0) out[r.quote].push([Date.parse(r.date + "T00:00:00Z") / DAY, r.rate]); });
+      Object.values(out).forEach(p => p.sort((a, b) => a[0] - b[0]));
+      return out;
+    }
+    // One unknown currency rejects the whole request, so drop it and ask again.
+    const bad = /invalid currency: (\w+)/.exec((data && data.message) || "");
+    if(!bad || !ask.includes(bad[1])) throw new Error("HTTP " + res.status);
+    noHistory.add(bad[1]);
+    ask = ask.filter(c => c !== bad[1]);
+  }
+  return out;
+}
+async function loadHistory(range, list){
+  const want = list.filter(c => c !== "USD");
+  const stale = Date.now() - hist.t > HIST_TTL;
+  const missing = want.filter(c => !hist.recent[c]);
+  chartOffline = false;
+  if(stale || missing.length){
+    try{
+      const ask = stale ? Array.from(new Set(want.concat(Object.keys(hist.recent)))) : missing;
+      const today = Math.floor(Date.now() / DAY);
+      Object.assign(hist.recent, await fetchHistory("&from=" + isoDay(today - 21), ask));
+      if(stale) hist.t = Date.now();
+    }catch(e){
+      if(missing.length) throw e;
+      chartOffline = true;
+    }
+  }
+  const r = RANGES[range], end = lastDataDay();
+  if(!r.days && end){
+    const start = rangeStart(end, r), saved = hist.series[range];
+    const have = saved && saved.end === end ? saved.points : {};
+    const need = want.filter(c => !have[c]);
+    if(need.length){
+      let got;
+      if(r.monthly){
+        const [head, body] = await Promise.all([
+          fetchHistory("&from=" + isoDay(start - LOOKBACK) + "&to=" + isoDay(start), need),
+          fetchHistory("&from=" + isoDay(start) + "&group=month", need)
+        ]);
+        // Monthly points are averages, so plot them mid-month.
+        got = {};
+        need.forEach(c => { got[c] = head[c].concat(body[c].map(p => [p[0] + 14, p[1], 1]).filter(p => p[0] > start && p[0] < end)); });
+      }else{
+        got = await fetchHistory("&from=" + isoDay(start - LOOKBACK), need);
+      }
+      const now = hist.series[range];
+      hist.series[range] = { end:end, points:Object.assign({}, now && now.end === end ? now.points : {}, got) };
+    }
+  }
+  writeStore("-hist", hist);
+}
+// Points for one currency per US dollar, starting exactly at the range start when history allows.
+function usdPoints(range, c){
+  const r = RANGES[range], recent = hist.recent[c] || [], end = lastDataDay(), start = rangeStart(end, r);
+  if(!recent.length) return []; // retired currencies (such as BGN) must not look current
+  const older = r.days ? [] : ((hist.series[range] || { points:{} }).points[c] || []);
+  const tail = r.monthly ? recent.slice(-1) : recent;
+  const all = older.filter(p => p[0] < tail[0][0]).concat(tail);
+  let first = -1;
+  all.forEach((p, i) => { if(p[0] <= start) first = i; });
+  return first < 0 ? all : [[start, all[first][1]]].concat(all.slice(first + 1));
+}
+function crossPoints(range, base, c){
+  const a = base === "USD" ? null : usdPoints(range, base), b = c === "USD" ? null : usdPoints(range, c);
+  if((a && !a.length) || (b && !b.length)) return [];
+  const avg = {}, days = Array.from(new Set((a || []).concat(b || []).map(p => { if(p[2]) avg[p[0]] = 1; return p[0]; }))).sort((x, y) => x - y);
+  const from = Math.max(a ? a[0][0] : 0, b ? b[0][0] : 0);
+  let i = 0, j = 0;
+  const out = [];
+  days.forEach(d => {
+    if(d < from) return;
+    while(a && i + 1 < a.length && a[i + 1][0] <= d) i++;
+    while(b && j + 1 < b.length && b[j + 1][0] <= d) j++;
+    out.push({ day:d, rate:(b ? b[j][1] : 1) / (a ? a[i][1] : 1), avg:!!avg[d] });
+  });
+  out.forEach(p => { p.pct = (p.rate / out[0].rate - 1) * 100; });
+  return out;
+}
+function pctText(v){
+  const a = Math.abs(v), d = a < 10 ? 2 : a < 1000 ? 1 : 0;
+  const n = a.toLocaleString("en-US", { minimumFractionDigits:d, maximumFractionDigits:d });
+  return (parseFloat(n.replace(/,/g, "")) === 0 ? "" : v > 0 ? "+" : "−") + n + "%";
+}
+
+// Keep the shown lines in step with the user's cards.
+function syncChartLines(){
+  if(!codes.includes(chart.base)) chart.base = codes[0];
+  const others = codes.filter(c => c !== chart.base);
+  chart.off = chart.off.filter(c => codes.includes(c));
+  Object.keys(chart.lines).forEach(c => { if(!others.includes(c) || chart.off.includes(c)) delete chart.lines[c]; });
+  others.forEach(c => { if(!(c in chart.lines) && !chart.off.includes(c)) showLine(c); });
+}
+function showLine(c){
+  const taken = Object.values(chart.lines);
+  for(let s = 0; s < MAX_LINES; s++) if(!taken.includes(s)){ chart.lines[c] = s; return true; }
+  return false;
+}
+function setChartBase(c){ chart.base = c; loadChart(); }
+async function loadChart(){
+  syncChartLines();
+  writeStore("-chart", chart);
+  const req = ++chartReq;
+  chartError = false;
+  hideTip();
+  renderChartControls();
+  plot.classList.add("loading");
+  if(!chartView) showPlotMsg("Loading rates…");
+  try{ await loadHistory(chart.range, [chart.base].concat(Object.keys(chart.lines))); }
+  catch(e){ if(req === chartReq) chartError = true; }
+  if(req !== chartReq) return;
+  plot.classList.remove("loading");
+  drawChart();
+}
+function showPlotMsg(text, retry){
+  plotMsg.hidden = !text;
+  plotMsg.textContent = text || "";
+  if(retry){
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = "Try again";
+    b.addEventListener("click", loadChart);
+    plotMsg.appendChild(b);
+  }
+}
+function renderChartControls(){
+  $("ranges").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.range === chart.range));
+  const b = $("baseBtn");
+  b.innerHTML = '<span>' + flagOf(chart.base) + '</span>' + chart.base + '<small>▾</small>';
+  b.setAttribute("aria-label", "Compare against " + nameOf(chart.base) + ". Change");
+}
+function drawChart(){
+  const svg = $("chartSvg"), end = lastDataDay(), start = rangeStart(end, RANGES[chart.range]);
+  const lines = chartError ? [] : Object.keys(chart.lines).map(c => ({ code:c, color:"var(--s" + chart.lines[c] + ")", pts:crossPoints(chart.range, chart.base, c) }));
+  const drawn = lines.filter(l => l.pts.length > 1);
+  renderLineRows(lines, start);
+  chartView = null;
+  svg.innerHTML = "";
+  $("chartNote").innerHTML = (chartOffline ? "You're offline, so this is the last saved chart. " : "") +
+    'Daily reference rates from <a href="https://frankfurter.dev" target="_blank" rel="noopener">Frankfurter</a>, so they can differ slightly from the Convert tab.' +
+    (RANGES[chart.range].monthly ? " Points between the start and end are monthly averages." : "");
+  if(!drawn.length){
+    $("chartSub").textContent = "";
+    if(chartError) showPlotMsg("Couldn't load past rates. Check your connection.", true);
+    else if(!Object.keys(chart.lines).length) showPlotMsg("Tap a currency below to show it.");
+    else showPlotMsg("No past rates for this comparison. Try another range or currency.");
+    return;
+  }
+  showPlotMsg("");
+  $("chartSub").textContent = fullDay(start) + " – " + fullDay(end) + ". A rising line means 1 " + chart.base + " buys more of that currency.";
+
+  const W = plot.clientWidth, H = plot.clientHeight, L = 46, R = 38, T = 10, B = 24;
+  let lo = 0, hi = 0;
+  drawn.forEach(l => l.pts.forEach(p => { lo = Math.min(lo, p.pct); hi = Math.max(hi, p.pct); }));
+  if(hi - lo < .1){ hi += .05; lo -= .05; }
+  const raw = (hi - lo) / 4, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1, 2, 2.5, 5, 10].map(n => n * mag).find(n => n >= raw);
+  const pad = (hi - lo) * .05, yMin = lo - pad, yMax = hi + pad;
+  const x = d => L + (d - start) / (end - start) * (W - L - R);
+  const y = v => T + (yMax - v) / (yMax - yMin) * (H - T - B);
+  const digits = step >= 1 && step % 1 === 0 ? 0 : step >= .1 && (step * 10) % 1 < 1e-9 ? 1 : 2;
+  let out = "";
+  for(let k = Math.ceil(yMin / step); k <= Math.floor(yMax / step); k++){
+    const v = k * step, yy = y(v).toFixed(1);
+    const label = (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toLocaleString("en-US", { minimumFractionDigits:k ? digits : 0, maximumFractionDigits:digits }) + "%";
+    out += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + yy + '" y2="' + yy + '" stroke="var(--' + (k ? "grid" : "axis") + ')"/>' +
+      '<text x="' + (L - 7) + '" y="' + yy + '" dy=".35em" text-anchor="end">' + label + '</text>';
+  }
+  dateTicks(start, end).forEach(t => {
+    out += '<text x="' + x(t.day).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="' + (t.anchor || "middle") + '">' + t.text + '</text>';
+  });
+  drawn.forEach(l => {
+    out += '<path d="' + l.pts.map((p, i) => (i ? "L" : "M") + x(p.day).toFixed(1) + " " + y(p.pct).toFixed(1)).join("") +
+      '" fill="none" stroke="' + l.color + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+  });
+  const placed = [];
+  drawn.forEach(l => {
+    const p = l.pts[l.pts.length - 1], yy = y(p.pct);
+    out += '<circle cx="' + x(p.day).toFixed(1) + '" cy="' + yy.toFixed(1) + '" r="4" fill="' + l.color + '" stroke="var(--surface)" stroke-width="2"/>';
+    // Skip a name that would sit on top of another; the list below still names every line.
+    if(placed.every(q => Math.abs(q - yy) >= 13)){
+      placed.push(yy);
+      out += '<text class="end" x="' + (x(p.day) + 8).toFixed(1) + '" y="' + yy.toFixed(1) + '" dy=".35em">' + l.code + '</text>';
+    }
+  });
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  svg.innerHTML = out + '<g id="cross"></g>';
+  chartView = { lines:drawn, x:x, y:y, W:W, top:T, bottom:H - B,
+    days:Array.from(new Set([].concat(...drawn.map(l => l.pts.map(p => p.day))))).sort((a, b) => a - b) };
+  plot.setAttribute("aria-label", "Chart of what 1 " + nameOf(chart.base) + " buys, " + fullDay(start) + " to " + fullDay(end) + ". " +
+    drawn.map(l => nameOf(l.code) + " " + pctText(l.pts[l.pts.length - 1].pct)).join(", ") + ". Use the arrow keys to read dates.");
+}
+function dateTicks(start, end){
+  const span = end - start, ticks = [];
+  if(span > 1200){
+    const gap = span > 5000 ? 5 : span > 2000 ? 2 : 1;
+    const y1 = new Date(start * DAY).getUTCFullYear() + 1, y2 = new Date(end * DAY).getUTCFullYear();
+    for(let yr = y1; yr <= y2; yr++) if(yr % gap === 0) ticks.push({ day:Date.UTC(yr, 0, 1) / DAY, text:String(yr) });
+    return ticks;
+  }
+  const n = span > 300 ? 2 : Math.min(3, span), opts = span > 300 ? { month:"short", year:"numeric" } : { day:"numeric", month:"short" };
+  for(let i = 0; i <= n; i++){
+    const d = Math.round(start + span * i / n);
+    ticks.push({ day:d, text:dayText(d, opts), anchor:i === n ? "end" : i ? "middle" : "start" });
+  }
+  return ticks;
+}
+function renderLineRows(lines, start){
+  const byCode = {};
+  lines.forEach(l => { byCode[l.code] = l; });
+  const focused = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.line : null;
+  $("lines").innerHTML = codes.filter(c => c !== chart.base).map(c => {
+    const l = byCode[c], on = c in chart.lines;
+    let detail = nameOf(c), pct = on ? "" : "Show";
+    if(l && l.pts.length > 1){
+      const a = l.pts[0], z = l.pts[l.pts.length - 1];
+      detail = (a.day > start + 45 ? "From " + dayText(a.day, { month:"short", year:"numeric" }) + ": " : "") + rateFmt(a.rate) + " → " + rateFmt(z.rate);
+      pct = pctText(z.pct);
+    }else if(l) detail = "No past rates available";
+    return '<button type="button" class="line-row" data-line="' + c + '" aria-pressed="' + on + '" aria-label="' + nameOf(c) + (pct && on ? ", " + pct : "") + (on ? ". Hide" : ". Show") + ' on chart">' +
+      '<i style="--c:var(--s' + (on ? chart.lines[c] : 0) + ')"></i><span class="who"><b>' + flagOf(c) + " " + c + '</b><small>' + detail + '</small></span><span class="pct">' + pct + '</span></button>';
+  }).join("");
+  if(focused){ const f = $("lines").querySelector('[data-line="' + focused + '"]'); if(f) f.focus(); }
+}
+
+function showTipAt(i){
+  const v = chartView;
+  if(!v) return;
+  crossAt = Math.max(0, Math.min(v.days.length - 1, i));
+  const d = v.days[crossAt], xx = v.x(d).toFixed(1);
+  const at = v.lines.filter(l => l.pts[0].day <= d).map(l => ({ l:l, p:l.pts.filter(p => p.day <= d).pop() }));
+  const average = at.some(o => o.p.day === d && o.p.avg);
+  $("cross").innerHTML = '<line x1="' + xx + '" x2="' + xx + '" y1="' + v.top + '" y2="' + v.bottom + '" stroke="var(--ink2)"/>' +
+    at.map(o => '<circle cx="' + xx + '" cy="' + v.y(o.p.pct).toFixed(1) + '" r="4" fill="' + o.l.color + '" stroke="var(--surface)" stroke-width="2"/>').join("");
+  tip.innerHTML = '<span>' + (average ? dayText(d, { month:"long", year:"numeric" }) + " average" : fullDay(d)) + '</span>' +
+    at.sort((a, b) => b.p.pct - a.p.pct).map(o => '<div><i style="--c:' + o.l.color + '"></i><strong>' + pctText(o.p.pct) + '</strong> ' + rateFmt(o.p.rate) + " " + o.l.code + '</div>').join("");
+  tip.hidden = false;
+  const w = tip.offsetWidth, px = v.x(d);
+  tip.style.left = Math.max(0, Math.min(v.W - w, px > v.W / 2 ? px - w - 12 : px + 12)) + "px";
+}
+function hideTip(){ crossAt = -1; tip.hidden = true; const g = $("cross"); if(g) g.innerHTML = ""; }
+function pointTip(e){
+  if(!chartView) return;
+  const px = e.clientX - plot.getBoundingClientRect().left;
+  let best = 0;
+  chartView.days.forEach((d, i) => { if(Math.abs(chartView.x(d) - px) < Math.abs(chartView.x(chartView.days[best]) - px)) best = i; });
+  if(best !== crossAt) showTipAt(best);
+}
+plot.addEventListener("pointerdown", pointTip);
+plot.addEventListener("pointermove", pointTip);
+plot.addEventListener("pointerleave", e => { if(e.pointerType === "mouse") hideTip(); });
+plot.addEventListener("blur", hideTip);
+plot.addEventListener("keydown", e => {
+  if(!chartView || e.target !== plot) return;
+  const last = chartView.days.length - 1, from = crossAt < 0 ? last + 1 : crossAt;
+  const to = { ArrowLeft:from - 1, ArrowRight:crossAt < 0 ? 0 : from + 1, Home:0, End:last }[e.key];
+  if(to !== undefined){ e.preventDefault(); showTipAt(to); }
+  else if(e.key === "Escape") hideTip();
+});
+document.addEventListener("pointerdown", e => { if(crossAt >= 0 && !plot.contains(e.target)) hideTip(); });
+$("lines").addEventListener("click", e => {
+  const b = e.target.closest(".line-row");
+  if(!b) return;
+  const c = b.dataset.line;
+  if(c in chart.lines){ delete chart.lines[c]; chart.off.push(c); }
+  else if(showLine(c)) chart.off = chart.off.filter(o => o !== c);
+  else{
+    b.querySelector("small").textContent = "Only " + MAX_LINES + " at a time. Hide one first";
+    clearTimeout(chartNotice);
+    chartNotice = setTimeout(() => { if(b.isConnected) b.querySelector("small").textContent = nameOf(c); }, 2600);
+    return;
+  }
+  loadChart();
+});
+$("ranges").innerHTML = Object.keys(RANGES).map(r => '<button type="button" data-range="' + r + '">' + r + '</button>').join("");
+$("ranges").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if(b){ chart.range = b.dataset.range; loadChart(); }
+});
+$("baseBtn").addEventListener("click", () => openPicker("base"));
+let chartWidth = 0;
+window.addEventListener("resize", () => {
+  if(chartsOpen() && chartView && plot.clientWidth !== chartWidth){ chartWidth = plot.clientWidth; hideTip(); drawChart(); }
+});
+
+const tabs = [$("tabConvert"), $("tabCharts")];
+function showTab(i){
+  closeOpenRow();
+  tabs.forEach((t, n) => {
+    t.setAttribute("aria-selected", n === i);
+    t.tabIndex = n === i ? 0 : -1;
+    $(t.getAttribute("aria-controls")).hidden = n !== i;
+  });
+  $("tipHint").textContent = i ? "Tip: tap the chart to see a date · tap a currency to hide it" : "Tip: drag currencies to reorder · swipe a card left to remove it";
+  if(i){ chartWidth = plot.clientWidth; loadChart(); }
+}
+tabs.forEach((t, i) => {
+  t.addEventListener("click", () => showTab(i));
+  t.addEventListener("keydown", e => {
+    if(e.key === "ArrowLeft" || e.key === "ArrowRight"){ showTab(1 - i); tabs[1 - i].focus(); }
+  });
+});
+
 (function init(){
+  chart = readStore("-chart", chart);
+  if(!RANGES[chart.range]) chart.range = "1Y";
+  hist = readStore("-hist", hist);
   loadCache();
   const p = loadPrefs();
   if(Array.isArray(p.codes)){
-    codes = DEFAULTS.map((d, i) => p.codes[i] && rates[p.codes[i]] ? p.codes[i] : d);
-    activeIndex = Number.isInteger(p.active) && p.active >= 0 && p.active < 4 ? p.active : 0;
+    const savedActive = p.codes[p.active];
+    codes = p.codes.filter((c, i) => rates[c] && p.codes.indexOf(c) === i);
+    DEFAULTS.forEach(d => { if(codes.length < MIN_CARDS && rates[d] && !codes.includes(d)) codes.push(d); });
+    activeIndex = Math.max(0, codes.indexOf(savedActive));
   }else{
     const fromSaved = p.from && rates[p.from] ? p.from : (rates.GBP ? "GBP" : "USD");
     const toSaved = Array.isArray(p.to) ? p.to : (typeof p.to === "string" ? [p.to] : []);
@@ -524,7 +1081,7 @@ window.addEventListener("online", fetchRates);
     activeIndex = 0;
   }
   activeRaw = typeof p.amt === "string" ? p.amt.replace(/,/g, "") : "100";
-  validCodes(); syncLabels(); setStatus(); computeAll();
+  validCodes(); renderRows(); syncLabels(); setStatus(); computeAll();
   fetchRates();
   setInterval(fetchRates, 30 * 60 * 1000);
 })();
