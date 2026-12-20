@@ -9,7 +9,7 @@ A phone-friendly, single-file currency converter. Edit an amount on any currency
 - Defaults to GBP / GHS / CAD / USD, all changeable
 - Add as many currency cards as you like; swipe a card left to delete it (two is the minimum). Your cards are remembered on the device
 - Edit any currency directly in place regardless of position — the others update live with cross-rates
-- Charts tab compares your currencies over 2D, 1W, 1M, 3M, 1Y, 2Y, 3Y, 5Y, 7Y, 10Y and 20Y, using daily reference rates from [Frankfurter](https://frankfurter.dev)
+- Charts tab has its own currency list (add, hide or swipe to delete, separate from Convert) and compares it over 2D, 1W, 1M, 3M, 1Y, 2Y, 3Y, 5Y, 7Y, 10Y and 20Y, using daily reference rates from [Frankfurter](https://frankfurter.dev)
 - Drag any currency onto another row to reorder them
 - Searchable currency picker — filter by name or code from a bottom sheet
 - Duplicate selections swap automatically instead of repeating a currency
