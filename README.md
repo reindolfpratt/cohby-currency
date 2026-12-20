@@ -16,10 +16,11 @@ A phone-friendly, single-file currency converter. Edit an amount in any of the f
 
 ## Deploying
 
-The site is just `index.html`. Publish the repository with Cloudflare Pages using:
+The site is just `index.html`, with no build step. Every push to `main` deploys it to the `cohby-currency` Cloudflare Pages project through [`deploy.yml`](.github/workflows/deploy.yml). If you add more files to the site, add them to the "Collect site files" step.
 
-- Build command: *(none)*
-- Build output directory: `/`
-- Root directory: `/`
+The workflow needs two repository Actions secrets:
+
+- `CLOUDFLARE_API_TOKEN`: a Cloudflare API token with *Account → Cloudflare Pages → Edit*
+- `CLOUDFLARE_ACCOUNT_ID`: the Cloudflare account ID
 
 © Cohby consulting services
