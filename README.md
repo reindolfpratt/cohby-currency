@@ -16,7 +16,7 @@ A phone-friendly, single-file currency converter. Edit an amount in any of the f
 
 ## Deploying
 
-The site is just `index.html`. Publish the repository with Cloudflare Pages using:
+The site is just `index.html`. The `cohby-currency` Cloudflare Pages project is connected to this repository, so every push to `main` deploys automatically. Its settings are:
 
 - Build command: *(none)*
 - Build output directory: `/`
